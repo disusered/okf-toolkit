@@ -38,6 +38,10 @@ test("generated Markdown escapes metadata and link destinations", () => {
   const index = selectBundleIndex(generateBundleIndexes(analyzeBundle([root,
     page("a (b)#c.md", "[unsafe](x)", "<script>\nnext")])));
   assert.equal(index.entries[0]?.href, "a%20%28b%29%23c.md");
+  const links = analyzeBundle([{ path: "index.md", content: index.content }, page("a (b)#c.md", "C")])
+    .documents.find((document) => document.path === "index.md")?.links;
+  assert.deepEqual(links?.map(({ resolvedPath, fragment, exists }) => ({ resolvedPath, fragment, exists })),
+    [{ resolvedPath: "a (b)#c.md", fragment: null, exists: true }]);
   assert.ok(index.content.includes("\\[unsafe\\](x)"));
   assert.ok(index.content.includes("\\<script\\> next"));
 });

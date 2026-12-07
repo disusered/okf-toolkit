@@ -68,29 +68,28 @@ export function isSafeMarkdownPath(path: string): boolean {
 
 /** Resolve an authored Markdown destination without ever addressing outside one bundle. */
 export function resolveWithinBundle(source: string, href: string): PathResolution {
-  let value = href.trim();
+  const value = href.trim();
   if (!value) {
     return { kind: "invalid" };
   }
-  try {
-    value = decodeURIComponent(value);
-  } catch {
-    return { kind: "invalid" };
-  }
-  if (value.startsWith("#")) {
-    return { kind: "fragment", fragment: value.slice(1) };
-  }
-  if (SCHEME.test(value) || value.startsWith("//")) {
-    return { kind: "external" };
-  }
 
+  // Split before decoding: an encoded `%23` or `%3F` is part of the file name, not a fragment or query.
   const hash = value.indexOf("#");
   const query = value.indexOf("?");
   const end = [hash, query].filter((index) => index >= 0).reduce((a, b) => Math.min(a, b), value.length);
-  const clean = value.slice(0, end);
-  const fragment = hash >= 0 ? value.slice(hash + 1) : null;
+  let clean: string;
+  let fragment: string | null;
+  try {
+    clean = decodeURIComponent(value.slice(0, end));
+    fragment = hash >= 0 ? decodeURIComponent(value.slice(hash + 1)) : null;
+  } catch {
+    return { kind: "invalid" };
+  }
   if (!clean) {
     return fragment === null ? { kind: "invalid" } : { kind: "fragment", fragment };
+  }
+  if (SCHEME.test(clean) || clean.startsWith("//")) {
+    return { kind: "external" };
   }
 
   const base = clean.startsWith("/") ? [] : source.split("/").slice(0, -1);

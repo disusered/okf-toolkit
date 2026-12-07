@@ -38,3 +38,19 @@ test("classifies fragment, external, escaped, and malformed destinations", () =>
     fragment: "part",
   });
 });
+
+test("keeps encoded # and ? in the path instead of reading them as a fragment or query", () => {
+  assert.deepEqual(resolveWithinBundle("index.md", "c%23-notes.md"), {
+    kind: "internal",
+    path: "c#-notes.md",
+    fragment: null,
+  });
+  assert.deepEqual(resolveWithinBundle("a/page.md", "why%3F.md?view=1#caf%C3%A9"), {
+    kind: "internal",
+    path: "a/why?.md",
+    fragment: "café",
+  });
+  assert.deepEqual(resolveWithinBundle("a/page.md", "%23part"), { kind: "internal", path: "a/#part", fragment: null });
+  assert.deepEqual(resolveWithinBundle("a/page.md", "#caf%C3%A9"), { kind: "fragment", fragment: "café" });
+  assert.deepEqual(resolveWithinBundle("page.md", "a.md#%ZZ"), { kind: "invalid" });
+});
